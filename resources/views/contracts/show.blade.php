@@ -36,8 +36,11 @@
                 <div><dt class="text-gray-500">អត្តសញ្ញាណប័ណ្ណ / National ID</dt><dd class="mt-1 text-gray-900">{{ $contract->tenant->national_id ?: '—' }}</dd></div>
                 <div><dt class="text-gray-500">ទំនាក់ទំនងបន្ទាន់ / Emergency Contact</dt><dd class="mt-1 text-gray-900">{{ $contract->tenant->emergency_contact ?: '—' }}</dd></div>
                 <div><dt class="text-gray-500">ប្រាក់កក់ / Deposit</dt><dd class="mt-1 font-semibold text-gray-900">${{ number_format($contract->deposit_amount, 2) }}</dd></div>
-                <div><dt class="text-gray-500">ថ្ងៃចាប់ផ្តើម / Start Date</dt><dd class="mt-1 text-gray-900">{{ $contract->start_date->format('Y-m-d') }}</dd></div>
-                <div><dt class="text-gray-500">ថ្ងៃបញ្ចប់ / End Date</dt><dd class="mt-1 text-gray-900">{{ $contract->end_date?->format('Y-m-d') ?? '—' }}</dd></div>
+                <div><dt class="text-gray-500">តម្លៃជួលព្រមព្រៀង / Agreed Rent</dt><dd class="mt-1 font-semibold text-gray-900">${{ number_format($contract->agreed_rent ?? $contract->room->roomType->base_price, 2) }} / month</dd></div>
+                <div><dt class="text-gray-500">ចំនួនអ្នកស្នាក់នៅ / Occupants</dt><dd class="mt-1 text-gray-900">{{ $contract->occupants_count }}</dd></div>
+                <div><dt class="text-gray-500">កំណត់សម្គាល់ / Notes</dt><dd class="mt-1 whitespace-pre-line text-gray-900">{{ $contract->notes ?: '—' }}</dd></div>
+                <div><dt class="text-gray-500">ថ្ងៃចាប់ផ្តើម / Start Date</dt><dd class="mt-1 text-gray-900">{{ $contract->start_date->format('d-m-Y') }}</dd></div>
+                <div><dt class="text-gray-500">ថ្ងៃបញ្ចប់ / End Date</dt><dd class="mt-1 text-gray-900">{{ $contract->end_date?->format('d-m-Y') ?? '—' }}</dd></div>
                 <div>
                     <dt class="text-gray-500">ស្ថានភាព / Status</dt>
                     <dd class="mt-2">
@@ -62,14 +65,60 @@
         </section>
 
         <section class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            <h2 class="mb-5 text-lg font-bold text-gray-900">សុវត្ថិភាព និងអត្តសញ្ញាណ / Security &amp; Identity</h2>
+            <div class="grid gap-5 sm:grid-cols-2">
+                <div>
+                    <h3 class="mb-2 text-sm font-semibold text-gray-700">រូបថតអ្នកជួល / Tenant Face Photo</h3>
+                    @if ($contract->tenant->profile_photo)
+                        <a href="{{ asset('storage/' . $contract->tenant->profile_photo) }}" target="_blank" rel="noopener noreferrer">
+                            <img src="{{ asset('storage/' . $contract->tenant->profile_photo) }}" alt="Tenant face photo" class="h-36 w-36 rounded-lg object-cover shadow-sm">
+                        </a>
+                    @else
+                        <p class="text-sm text-gray-500">No photo uploaded.</p>
+                    @endif
+                </div>
+                <div>
+                    <h3 class="mb-2 text-sm font-semibold text-gray-700">អត្តសញ្ញាណប័ណ្ណ / Passport</h3>
+                    @if ($contract->tenant->id_card_photo)
+                        <a href="{{ asset('storage/' . $contract->tenant->id_card_photo) }}" target="_blank" rel="noopener noreferrer">
+                            <img src="{{ asset('storage/' . $contract->tenant->id_card_photo) }}" alt="Tenant ID card or passport" class="h-36 max-w-full rounded-lg object-contain shadow-sm">
+                        </a>
+                    @else
+                        <p class="text-sm text-gray-500">No ID photo uploaded.</p>
+                    @endif
+                </div>
+            </div>
+        </section>
+
+        <section class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            <h2 class="mb-5 text-lg font-bold text-gray-900">លេខកុងទ័រដើម / Check-In Baseline Meter Reading</h2>
+            @php($baselineReading = $contract->meterReadings->sortBy('reading_date')->first())
+            @if ($baselineReading)
+                <p class="mb-4 text-xs text-gray-500">Reading date: {{ $baselineReading->reading_date->format('Y-m-d') }}</p>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="rounded-lg bg-gray-50 p-4">
+                        <p class="text-sm text-gray-500">កុងទ័រភ្លើង / Electric (kWh)</p>
+                        <p class="mt-1 font-semibold text-gray-900">{{ number_format((float) $baselineReading->new_electric, 2) }}</p>
+                    </div>
+                    <div class="rounded-lg bg-gray-50 p-4">
+                        <p class="text-sm text-gray-500">កុងទ័រទឹក / Water (m³)</p>
+                        <p class="mt-1 font-semibold text-gray-900">{{ number_format((float) $baselineReading->new_water, 2) }}</p>
+                    </div>
+                </div>
+            @else
+                <p class="text-sm text-gray-500">No meter readings recorded.</p>
+            @endif
+        </section>
+
+        <section class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 class="mb-5 text-lg font-bold text-gray-900">វិក្កយបត្រ / Invoices</h2>
             @forelse ($contract->invoices as $invoice)
                 <div class="mb-3 rounded-lg border border-gray-100 bg-gray-50 p-4">
                     <div class="flex items-start justify-between gap-3">
                         <div>
-                            <p class="font-semibold text-gray-900">Invoice {{ $invoice->invoice_date->format('Y-m-d') }}</p>
+                            <p class="font-semibold text-gray-900">Invoice {{ $invoice->invoice_date->format('d-m-Y') }}</p>
                             @if ($invoice->meterReading)
-                                <p class="mt-1 text-xs text-gray-500">Meter reading: {{ $invoice->meterReading->reading_date->format('Y-m-d') }}</p>
+                                <p class="mt-1 text-xs text-gray-500">Meter reading: {{ $invoice->meterReading->reading_date->format('d-m-Y') }}</p>
                             @endif
                         </div>
                         <span class="rounded-full px-2.5 py-1 text-xs font-medium {{ $invoice->payment_status === 'unpaid' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' }}">

@@ -6,8 +6,10 @@
     <title>{{ $title ?? 'Room Rental Management' }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script>
         tailwind.config = {
             theme: {
@@ -20,7 +22,17 @@
             },
         };
     </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            flatpickr('input[type="date"]', {
+                altInput: true,
+                altFormat: "d/m/Y",
+                dateFormat: "Y-m-d",
+                allowInput: true
+            });
+        });
+    </script>
 </head>
 <body class="bg-gray-100 font-sans text-gray-800 antialiased">
     <div class="flex h-screen overflow-hidden">
@@ -28,7 +40,7 @@
         <aside class="w-64 bg-slate-900 text-white flex flex-col flex-shrink-0">
             <div class="h-16 flex items-center px-6 bg-slate-950 font-bold text-lg tracking-wider border-b border-slate-800">
                 <i class="fa-solid fa-building text-indigo-400 mr-3 text-xl"></i>
-                <span>Room<span class="text-indigo-400">Rental</span></span>
+                <span>ប្រព័ន្ធ<span class="text-indigo-400">​គ្រប់គ្រងបន្ទប់ជួល</span></span>
             </div>
 
             <nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">

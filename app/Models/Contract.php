@@ -11,7 +11,17 @@ class Contract extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['tenant_id', 'room_id', 'start_date', 'end_date', 'deposit_amount', 'status'];
+    protected $fillable = [
+        'tenant_id',
+        'room_id',
+        'start_date',
+        'end_date',
+        'deposit_amount',
+        'status',
+        'agreed_rent',
+        'occupants_count',
+        'notes',
+    ];
 
     protected function casts(): array
     {
@@ -19,6 +29,8 @@ class Contract extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'deposit_amount' => 'decimal:2',
+            'agreed_rent' => 'decimal:2',
+            'occupants_count' => 'integer',
         ];
     }
 

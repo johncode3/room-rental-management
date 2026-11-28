@@ -3,13 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contract;
+use App\Models\MeterReading;
 use App\Models\Room;
 use App\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
+use Throwable;
 
 class ContractController extends Controller
 {
@@ -48,55 +53,113 @@ class ContractController extends Controller
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'deposit_amount' => ['required', 'numeric', 'min:0'],
+            'agreed_rent' => ['required', 'numeric', 'min:0'],
+            'occupants_count' => ['required', 'integer', 'min:1', 'max:20'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'initial_electric' => ['required', 'numeric', 'min:0'],
+            'initial_water' => ['required', 'numeric', 'min:0'],
+            'profile_photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'id_card_photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ]);
 
-        $contract = DB::transaction(function () use ($validated): ?Contract {
-            $room = Room::query()
-                ->whereKey($validated['room_id'])
-                ->lockForUpdate()
-                ->first();
+        $newFiles = [];
+        $oldFiles = [];
 
-            if (! $room || $room->status !== 'available') {
-                return null;
-            }
-
-            if (isset($validated['existing_tenant_id'])) {
-                $tenant = Tenant::query()
+        try {
+            $contract = DB::transaction(function () use ($validated, $request, &$newFiles, &$oldFiles): ?Contract {
+                $room = Room::query()
+                    ->whereKey($validated['room_id'])
                     ->lockForUpdate()
-                    ->findOrFail($validated['existing_tenant_id']);
+                    ->first();
 
-                if ($tenant->contracts()->where('status', 'active')->lockForUpdate()->first()) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
-                        'existing_tenant_id' => 'អ្នកជួលនេះកំពុងមានកិច្ចសន្យាសកម្មរួចហើយ (This tenant already has an active contract).',
+                if (! $room || $room->status !== 'available') {
+                    return null;
+                }
+
+                if (isset($validated['existing_tenant_id'])) {
+                    $tenant = Tenant::query()
+                        ->lockForUpdate()
+                        ->findOrFail($validated['existing_tenant_id']);
+
+                    if ($tenant->contracts()->where('status', 'active')->lockForUpdate()->first()) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'existing_tenant_id' => 'អ្នកជួលនេះកំពុងមានកិច្ចសន្យាសកម្មរួចហើយ (This tenant already has an active contract).',
+                        ]);
+                    }
+                } else {
+                    $tenant = new Tenant([
+                        'full_name' => $validated['full_name'],
+                        'phone' => $validated['phone'],
+                        'national_id' => $validated['national_id'],
+                        'emergency_contact' => $validated['emergency_contact'] ?? null,
                     ]);
                 }
-            } else {
-                $tenant = Tenant::create([
-                    'full_name' => $validated['full_name'],
-                    'phone' => $validated['phone'],
-                    'national_id' => $validated['national_id'],
-                    'emergency_contact' => $validated['emergency_contact'] ?? null,
+
+                $tenantPhotoUpdates = [];
+                foreach ([
+                    'profile_photo' => 'tenant_photos',
+                    'id_card_photo' => 'tenant_ids',
+                ] as $field => $directory) {
+                    if ($request->hasFile($field)) {
+                        if ($tenant->exists && $tenant->{$field}) {
+                            $oldFiles[] = $tenant->{$field};
+                        }
+
+                        $tenantPhotoUpdates[$field] = $this->storeTenantPhoto(
+                            $request->file($field),
+                            $directory,
+                            $newFiles,
+                        );
+                    }
+                }
+
+                if (! $tenant->exists) {
+                    $tenant->fill($tenantPhotoUpdates)->save();
+                } elseif ($tenantPhotoUpdates !== []) {
+                    $tenant->update($tenantPhotoUpdates);
+                }
+
+                $contract = Contract::create([
+                    'tenant_id' => $tenant->id,
+                    'room_id' => $room->id,
+                    'start_date' => $validated['start_date'],
+                    'end_date' => $validated['end_date'] ?? null,
+                    'deposit_amount' => $validated['deposit_amount'],
+                    'agreed_rent' => $validated['agreed_rent'],
+                    'occupants_count' => $validated['occupants_count'],
+                    'notes' => $validated['notes'] ?? null,
+                    'status' => 'active',
                 ]);
+
+                MeterReading::create([
+                    'contract_id' => $contract->id,
+                    'reading_date' => $validated['start_date'],
+                    'old_electric' => $validated['initial_electric'],
+                    'new_electric' => $validated['initial_electric'],
+                    'old_water' => $validated['initial_water'],
+                    'new_water' => $validated['initial_water'],
+                ]);
+
+                $room->update(['status' => 'occupied']);
+
+                return $contract;
+            });
+        } catch (Throwable $exception) {
+            foreach ($newFiles as $path) {
+                Storage::disk('public')->delete($path);
             }
 
-            $contract = Contract::create([
-                'tenant_id' => $tenant->id,
-                'room_id' => $room->id,
-                'start_date' => $validated['start_date'],
-                'end_date' => $validated['end_date'] ?? null,
-                'deposit_amount' => $validated['deposit_amount'],
-                'status' => 'active',
-            ]);
-
-            $room->update(['status' => 'occupied']);
-
-            return $contract;
-        });
+            throw $exception;
+        }
 
         if (! $contract) {
             return back()
                 ->withInput()
                 ->with('error', 'បន្ទប់នេះមិនទំនេរទៀតទេ។ សូមជ្រើសរើសបន្ទប់ផ្សេង (This room is no longer available. Please choose another room).');
+        }
+
+        foreach (array_unique($oldFiles) as $path) {
+            Storage::disk('public')->delete($path);
         }
 
         return redirect()
@@ -143,26 +206,87 @@ class ContractController extends Controller
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'deposit_amount' => ['required', 'numeric', 'min:0'],
+            'agreed_rent' => ['required', 'numeric', 'min:0'],
+            'occupants_count' => ['required', 'integer', 'min:1', 'max:20'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'profile_photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'id_card_photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ]);
 
-        DB::transaction(function () use ($validated, $contract): void {
-            $contract->tenant->update([
-                'full_name' => $validated['full_name'],
-                'phone' => $validated['phone'],
-                'national_id' => $validated['national_id'] ?? null,
-                'emergency_contact' => $validated['emergency_contact'] ?? null,
-            ]);
+        $newFiles = [];
+        $oldFiles = [];
 
-            $contract->update([
-                'start_date' => $validated['start_date'],
-                'end_date' => $validated['end_date'] ?? null,
-                'deposit_amount' => $validated['deposit_amount'],
-            ]);
-        });
+        try {
+            DB::transaction(function () use ($validated, $request, $contract, &$newFiles, &$oldFiles): void {
+                $tenant = $contract->tenant;
+                $tenantUpdates = [
+                    'full_name' => $validated['full_name'],
+                    'phone' => $validated['phone'],
+                    'national_id' => $validated['national_id'] ?? null,
+                    'emergency_contact' => $validated['emergency_contact'] ?? null,
+                ];
+
+                foreach ([
+                    'profile_photo' => 'tenant_photos',
+                    'id_card_photo' => 'tenant_ids',
+                ] as $field => $directory) {
+                    if ($request->hasFile($field)) {
+                        $newPath = $this->storeTenantPhoto(
+                            $request->file($field),
+                            $directory,
+                            $newFiles,
+                        );
+
+                        if ($tenant->{$field}) {
+                            $oldFiles[] = $tenant->{$field};
+                        }
+
+                        $tenantUpdates[$field] = $newPath;
+                    }
+                }
+
+                $tenant->update($tenantUpdates);
+
+                $contract->update([
+                    'start_date' => $validated['start_date'],
+                    'end_date' => $validated['end_date'] ?? null,
+                    'deposit_amount' => $validated['deposit_amount'],
+                    'agreed_rent' => $validated['agreed_rent'],
+                    'occupants_count' => $validated['occupants_count'],
+                    'notes' => $validated['notes'] ?? null,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            foreach ($newFiles as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            throw $exception;
+        }
+
+        foreach (array_unique($oldFiles) as $path) {
+            Storage::disk('public')->delete($path);
+        }
 
         return redirect()
             ->route('contracts.show', $contract)
             ->with('success', 'បានកែប្រែព័ត៌មានអ្នកជួល និងកិច្ចសន្យាដោយជោគជ័យ (Contract updated successfully).');
+    }
+
+    /**
+     * @param  array<int, string>  $storedFiles
+     */
+    private function storeTenantPhoto(UploadedFile $file, string $directory, array &$storedFiles): string
+    {
+        $path = $file->store($directory, 'public');
+
+        if (! $path) {
+            throw new RuntimeException("Unable to store uploaded tenant file in [{$directory}].");
+        }
+
+        $storedFiles[] = $path;
+
+        return $path;
     }
 
     public function checkout(Contract $contract): RedirectResponse

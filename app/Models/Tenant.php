@@ -10,7 +10,14 @@ class Tenant extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['full_name', 'phone', 'national_id', 'emergency_contact'];
+    protected $fillable = [
+        'full_name',
+        'phone',
+        'national_id',
+        'emergency_contact',
+        'profile_photo',
+        'id_card_photo',
+    ];
 
     public function contracts(): HasMany
     {

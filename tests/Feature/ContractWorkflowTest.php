@@ -7,8 +7,17 @@ use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
+
+function fakeTenantImage(string $filename): UploadedFile
+{
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC');
+
+    return UploadedFile::fake()->createWithContent($filename, $png);
+}
 
 function makeRoom(string $status = 'available'): Room
 {
@@ -42,6 +51,7 @@ function makeContract(Room $room): Contract
 
 test('check-in creates tenant and contract and marks the room occupied', function () {
     $room = makeRoom();
+    Storage::fake('public');
 
     $response = $this->post(route('contracts.store'), [
         'full_name' => 'សុខ ដារ៉ា',
@@ -51,6 +61,13 @@ test('check-in creates tenant and contract and marks the room occupied', functio
         'room_id' => $room->id,
         'start_date' => '2026-11-25',
         'deposit_amount' => '45.00',
+        'agreed_rent' => '40.00',
+        'occupants_count' => 2,
+        'notes' => 'Motorbike parking requested.',
+        'initial_electric' => '125.50',
+        'initial_water' => '30.25',
+        'profile_photo' => fakeTenantImage('tenant.png'),
+        'id_card_photo' => fakeTenantImage('id-card.png'),
     ]);
 
     $response->assertRedirect();
@@ -61,6 +78,31 @@ test('check-in creates tenant and contract and marks the room occupied', functio
         'deposit_amount' => '45.00',
     ]);
     $this->assertDatabaseHas('rooms', ['id' => $room->id, 'status' => 'occupied']);
+
+    $tenant = Tenant::where('national_id', 'KH-TEST-1')->firstOrFail();
+    Storage::disk('public')->assertExists($tenant->profile_photo);
+    Storage::disk('public')->assertExists($tenant->id_card_photo);
+    expect($tenant->profile_photo)->toStartWith('tenant_photos/');
+    expect($tenant->id_card_photo)->toStartWith('tenant_ids/');
+
+    $contract = Contract::where('tenant_id', $tenant->id)->firstOrFail();
+    expect((float) $contract->agreed_rent)->toBe(40.0)
+        ->and($contract->occupants_count)->toBe(2)
+        ->and($contract->notes)->toBe('Motorbike parking requested.');
+
+    $baseline = MeterReading::where('contract_id', $contract->id)->firstOrFail();
+    expect($baseline->reading_date->toDateString())->toBe('2026-11-25')
+        ->and((float) $baseline->old_electric)->toBe(125.5)
+        ->and((float) $baseline->new_electric)->toBe(125.5)
+        ->and((float) $baseline->old_water)->toBe(30.25)
+        ->and((float) $baseline->new_water)->toBe(30.25);
+
+    $this->get(route('contracts.show', $contract))
+        ->assertOk()
+        ->assertSee('Tenant Face Photo')
+        ->assertSee('Check-In Baseline Meter Reading')
+        ->assertSee('125.50')
+        ->assertSee('Motorbike parking requested.');
 });
 
 test('check-in reuses an existing tenant and creates another contract', function () {
@@ -94,6 +136,10 @@ test('check-in reuses an existing tenant and creates another contract', function
         'room_id' => $newRoom->id,
         'start_date' => '2026-11-25',
         'deposit_amount' => '80.00',
+        'agreed_rent' => '75.00',
+        'occupants_count' => 1,
+        'initial_electric' => 0,
+        'initial_water' => 0,
     ]);
 
     $response->assertRedirect();
@@ -105,6 +151,42 @@ test('check-in reuses an existing tenant and creates another contract', function
         'status' => 'active',
     ]);
     $this->assertDatabaseHas('rooms', ['id' => $newRoom->id, 'status' => 'occupied']);
+    $this->get(route('contracts.index'))->assertOk()->assertSee('សុខ ដារ៉ា');
+});
+
+test('check-in can replace photos for a returning tenant', function () {
+    $room = makeRoom();
+    Storage::fake('public');
+    Storage::disk('public')->put('tenant_photos/old-face.jpg', 'old-face');
+    Storage::disk('public')->put('tenant_ids/old-id.jpg', 'old-id');
+    $tenant = Tenant::create([
+        'full_name' => 'សុខ ដារ៉ា',
+        'phone' => '012345678',
+        'profile_photo' => 'tenant_photos/old-face.jpg',
+        'id_card_photo' => 'tenant_ids/old-id.jpg',
+    ]);
+
+    $response = $this->post(route('contracts.store'), [
+        'existing_tenant_id' => $tenant->id,
+        'room_id' => $room->id,
+        'start_date' => '2026-11-25',
+        'deposit_amount' => '45.00',
+        'agreed_rent' => '40.00',
+        'occupants_count' => 1,
+        'initial_electric' => 20,
+        'initial_water' => 10,
+        'profile_photo' => fakeTenantImage('new-face.png'),
+        'id_card_photo' => fakeTenantImage('new-id.png'),
+    ]);
+
+    $response->assertRedirect();
+    $tenant->refresh();
+    Storage::disk('public')->assertMissing('tenant_photos/old-face.jpg');
+    Storage::disk('public')->assertMissing('tenant_ids/old-id.jpg');
+    Storage::disk('public')->assertExists($tenant->profile_photo);
+    Storage::disk('public')->assertExists($tenant->id_card_photo);
+    expect($tenant->profile_photo)->toStartWith('tenant_photos/')
+        ->and($tenant->id_card_photo)->toStartWith('tenant_ids/');
 });
 
 test('active tenants are omitted from returning tenant options and cannot receive another active contract', function () {
@@ -140,6 +222,10 @@ test('active tenants are omitted from returning tenant options and cannot receiv
         'room_id' => $availableRoom->id,
         'start_date' => '2026-11-25',
         'deposit_amount' => '80.00',
+        'agreed_rent' => '75.00',
+        'occupants_count' => 1,
+        'initial_electric' => 0,
+        'initial_water' => 0,
     ]);
 
     $response->assertRedirect(route('contracts.create'));
@@ -164,6 +250,10 @@ test('new tenant check-in rejects a phone number already in use', function () {
         'room_id' => $room->id,
         'start_date' => '2026-11-25',
         'deposit_amount' => '45.00',
+        'agreed_rent' => '45.00',
+        'occupants_count' => 1,
+        'initial_electric' => 0,
+        'initial_water' => 0,
     ]);
 
     $response->assertRedirect(route('contracts.create'));
@@ -212,6 +302,7 @@ test('checkout ends the contract and makes the room available when no unpaid inv
 
 test('active contract can update tenant and safe contract fields without changing its room or status', function () {
     $room = makeRoom('occupied');
+    Storage::fake('public');
     $contract = makeContract($room);
     $contract->tenant->update(['national_id' => 'KH-KEEP']);
 
@@ -229,6 +320,11 @@ test('active contract can update tenant and safe contract fields without changin
         'start_date' => '2026-02-01',
         'end_date' => '2026-12-31',
         'deposit_amount' => '80.00',
+        'agreed_rent' => '72.50',
+        'occupants_count' => 3,
+        'notes' => 'Two roommates and a motorbike.',
+        'profile_photo' => fakeTenantImage('updated-face.png'),
+        'id_card_photo' => fakeTenantImage('updated-id.png'),
         'room_id' => 999,
         'status' => 'ended',
     ]);
@@ -245,8 +341,13 @@ test('active contract can update tenant and safe contract fields without changin
         'room_id' => $room->id,
         'status' => 'active',
         'deposit_amount' => 80,
+        'agreed_rent' => 72.5,
+        'occupants_count' => 3,
+        'notes' => 'Two roommates and a motorbike.',
     ]);
     $updatedContract = $contract->fresh();
     $this->assertSame('2026-02-01', $updatedContract->start_date->toDateString());
     $this->assertSame('2026-12-31', $updatedContract->end_date->toDateString());
+    Storage::disk('public')->assertExists($contract->tenant->fresh()->profile_photo);
+    Storage::disk('public')->assertExists($contract->tenant->fresh()->id_card_photo);
 });
