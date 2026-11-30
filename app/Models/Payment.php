@@ -10,7 +10,7 @@ class Payment extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['invoice_id', 'payment_date', 'amount_paid', 'payment_method'];
+    protected $fillable = ['invoice_id', 'payment_date', 'amount_paid', 'payment_method', 'reference_note'];
 
     protected function casts(): array
     {

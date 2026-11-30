@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'aba' => [
+        'khqr_image' => env('ABA_KHQR_IMAGE', 'ACLEDA KHQR.png') ?: 'ACLEDA KHQR.png',
+    ],
+
 ];

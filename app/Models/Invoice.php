@@ -11,13 +11,31 @@ class Invoice extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['contract_id', 'meter_reading_id', 'invoice_date', 'total_amount', 'payment_status'];
+    protected $fillable = [
+        'contract_id',
+        'meter_reading_id',
+        'invoice_date',
+        'total_amount',
+        'payment_status',
+        'room_rent',
+        'electric_rate',
+        'electric_cost',
+        'water_rate',
+        'water_cost',
+        'extra_fee',
+    ];
 
     protected function casts(): array
     {
         return [
             'invoice_date' => 'date',
             'total_amount' => 'decimal:2',
+            'room_rent' => 'decimal:2',
+            'electric_rate' => 'decimal:2',
+            'electric_cost' => 'decimal:2',
+            'water_rate' => 'decimal:2',
+            'water_cost' => 'decimal:2',
+            'extra_fee' => 'decimal:2',
         ];
     }
 

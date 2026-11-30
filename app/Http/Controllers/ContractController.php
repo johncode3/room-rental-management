@@ -30,7 +30,27 @@ class ContractController extends Controller
 
     public function create(): View
     {
-        $rooms = Room::with('roomType')
+        $rooms = Room::query()
+            ->select('rooms.*')
+            ->selectSub(
+                DB::table('meter_readings')
+                    ->join('contracts', 'contracts.id', '=', 'meter_readings.contract_id')
+                    ->whereColumn('contracts.room_id', 'rooms.id')
+                    ->orderByDesc('meter_readings.id')
+                    ->limit(1)
+                    ->select('meter_readings.new_electric'),
+                'previous_electric',
+            )
+            ->selectSub(
+                DB::table('meter_readings')
+                    ->join('contracts', 'contracts.id', '=', 'meter_readings.contract_id')
+                    ->whereColumn('contracts.room_id', 'rooms.id')
+                    ->orderByDesc('meter_readings.id')
+                    ->limit(1)
+                    ->select('meter_readings.new_water'),
+                'previous_water',
+            )
+            ->with('roomType')
             ->where('status', 'available')
             ->orderBy('room_number')
             ->get();

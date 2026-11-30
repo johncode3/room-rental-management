@@ -105,6 +105,31 @@ test('check-in creates tenant and contract and marks the room occupied', functio
         ->assertSee('Motorbike parking requested.');
 });
 
+test('check-in auto-fills the latest room meter readings', function () {
+    $room = makeRoom();
+    $previousContract = makeContract($room);
+    $previousContract->update(['status' => 'ended']);
+    MeterReading::create([
+        'contract_id' => $previousContract->id,
+        'reading_date' => '2026-10-31',
+        'old_electric' => 100,
+        'new_electric' => 132.75,
+        'old_water' => 40,
+        'new_water' => 46.5,
+    ]);
+
+    $this->get(route('contracts.create'))
+        ->assertOk()
+        ->assertSee('data-previous-electric="132.75"', false)
+        ->assertSee('data-previous-water="46.50"', false)
+        ->assertSee('name="initial_electric"', false)
+        ->assertSee('name="initial_water"', false)
+        ->assertSee('initialElectric.value = previousElectric;', false)
+        ->assertSee('initialWater.value = previousWater;', false)
+        ->assertSee('placeholder="Select a room to load its last reading"', false)
+        ->assertSee('Selecting a room fills its last saved readings below.', false);
+});
+
 test('check-in reuses an existing tenant and creates another contract', function () {
     $previousRoom = makeRoom();
     $existingTenant = Tenant::create([

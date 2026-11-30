@@ -62,8 +62,8 @@
                     <span>Tenants &amp; Contracts</span>
                 </a>
 
-                <a href="#" 
-                   class="flex items-center px-4 py-3 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                <a href="{{ route('invoices.index') }}"
+                   class="flex items-center px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('invoices.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                     <i class="fa-solid fa-bolt w-6 text-base"></i>
                     <span>Utility & Invoices</span>
                 </a>

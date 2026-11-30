@@ -47,7 +47,11 @@
             <select id="room_id" name="room_id" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" required @disabled($rooms->isEmpty())>
                 <option value="">Select an available room</option>
                 @foreach ($rooms as $room)
-                    <option value="{{ $room->id }}" data-base-price="{{ $room->roomType->base_price }}" @selected(old('room_id') == $room->id)>
+                    <option value="{{ $room->id }}"
+                        data-base-price="{{ $room->roomType->base_price }}"
+                        data-previous-electric="{{ $room->previous_electric !== null ? number_format((float) $room->previous_electric, 2, '.', '') : '' }}"
+                        data-previous-water="{{ $room->previous_water !== null ? number_format((float) $room->previous_water, 2, '.', '') : '' }}"
+                        @selected(old('room_id') == $room->id)>
                         Room {{ $room->room_number }} — {{ $room->roomType->type_name }} — ${{ number_format($room->roomType->base_price, 2) }}/month
                     </option>
                 @endforeach
@@ -55,6 +59,15 @@
             @error('room_id')
                 <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
             @enderror
+            <div id="room-meter-reference" class="mt-4 hidden rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm">
+                <p class="font-semibold text-sky-900">Previous saved meter readings / លេខកុងទ័រចុងក្រោយដែលបានកត់ត្រា</p>
+                <p class="mt-1 text-sky-800">
+                    Electric: <strong id="previous-electric-display">—</strong>
+                    <span class="mx-2">|</span>
+                    Water: <strong id="previous-water-display">—</strong>
+                </p>
+                <p class="mt-1 text-xs text-sky-700">Selecting a room fills its last saved readings below. Check the physical meters and adjust if needed.</p>
+            </div>
         </section>
 
         <section id="new-tenant-fields" class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm {{ old('existing_tenant_id') ? 'hidden' : '' }}">
@@ -130,12 +143,12 @@
                 </div>
                 <div class="md:col-span-3">
                     <label for="initial_electric" class="mb-2 block text-sm font-semibold text-gray-700">លេខកុងទ័រភ្លើងដើម / Initial Electric kWh</label>
-                    <input id="initial_electric" name="initial_electric" type="number" min="0" step="0.01" value="{{ old('initial_electric', 0) }}" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" required>
+                    <input id="initial_electric" name="initial_electric" type="number" min="0" step="0.01" value="{{ old('initial_electric') }}" placeholder="Select a room to load its last reading" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" required>
                     @error('initial_electric')<p class="mt-2 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div class="md:col-span-3">
                     <label for="initial_water" class="mb-2 block text-sm font-semibold text-gray-700">លេខកុងទ័រទឹកដើម / Initial Water m³</label>
-                    <input id="initial_water" name="initial_water" type="number" min="0" step="0.01" value="{{ old('initial_water', 0) }}" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" required>
+                    <input id="initial_water" name="initial_water" type="number" min="0" step="0.01" value="{{ old('initial_water') }}" placeholder="Select a room to load its last reading" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" required>
                     @error('initial_water')<p class="mt-2 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div class="md:col-span-6">
@@ -158,19 +171,55 @@
     document.addEventListener('DOMContentLoaded', () => {
         const roomSelect = document.getElementById('room_id');
         const agreedRent = document.getElementById('agreed_rent');
+        const meterReference = document.getElementById('room-meter-reference');
+        const initialElectric = document.getElementById('initial_electric');
+        const initialWater = document.getElementById('initial_water');
+        const hasSubmittedElectric = @json(old('initial_electric') !== null);
+        const hasSubmittedWater = @json(old('initial_water') !== null);
 
-        const updateAgreedRent = () => {
+        const updateMeterReference = (selectedRoom, autoFillReadings = false) => {
+            if (!selectedRoom || !selectedRoom.value) {
+                if (autoFillReadings) {
+                    initialElectric.value = '';
+                    initialWater.value = '';
+                }
+                meterReference.classList.add('hidden');
+                return;
+            }
+
+            const previousElectric = selectedRoom.dataset.previousElectric;
+            const previousWater = selectedRoom.dataset.previousWater;
+
+            if (autoFillReadings || !hasSubmittedElectric) {
+                initialElectric.value = previousElectric;
+            }
+            if (autoFillReadings || !hasSubmittedWater) {
+                initialWater.value = previousWater;
+            }
+
+            document.getElementById('previous-electric-display').textContent = previousElectric
+                ? Number.parseFloat(previousElectric).toFixed(2)
+                : 'No saved reading';
+            document.getElementById('previous-water-display').textContent = previousWater
+                ? Number.parseFloat(previousWater).toFixed(2)
+                : 'No saved reading';
+            meterReference.classList.remove('hidden');
+        };
+
+        const updateAgreedRent = (autoFillReadings = false) => {
             const selectedRoom = roomSelect.selectedOptions[0];
 
             if (selectedRoom && selectedRoom.dataset.basePrice && agreedRent.dataset.manuallyEdited !== 'true') {
                 agreedRent.value = selectedRoom.dataset.basePrice;
             }
+
+            updateMeterReference(selectedRoom, autoFillReadings);
         };
 
         agreedRent.addEventListener('input', () => {
             agreedRent.dataset.manuallyEdited = 'true';
         });
-        roomSelect.addEventListener('change', updateAgreedRent);
+        roomSelect.addEventListener('change', () => updateAgreedRent(true));
         updateAgreedRent();
 
         const tenantSelect = document.getElementById('existing_tenant_id');
