@@ -16,10 +16,15 @@ class RoomRentalSeeder extends Seeder
 {
     public function run(): void
     {
-        User::updateOrCreate(['email' => 'admin@example.com'], [
-            'name' => 'System Administrator',
+        User::updateOrCreate(['email' => 'admin@rental.com'], [
+            'name' => 'Rental Owner',
             'password' => 'password',
             'role' => 'admin',
+        ]);
+        User::updateOrCreate(['email' => 'staff@rental.com'], [
+            'name' => 'Rental Staff',
+            'password' => 'password',
+            'role' => 'staff',
         ]);
 
         $standard = RoomType::updateOrCreate(['type_name' => 'បន្ទប់កង្ហារ (ធម្មតា)'], [

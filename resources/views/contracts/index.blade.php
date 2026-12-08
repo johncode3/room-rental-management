@@ -18,10 +18,12 @@
             <h1 class="text-2xl font-bold text-gray-900">អ្នកជួល និងកិច្ចសន្យា / Tenants &amp; Contracts</h1>
             <p class="mt-1 text-sm text-gray-500">Manage tenant check-ins, active contracts, and check-outs.</p>
         </div>
-        <a href="{{ route('contracts.create') }}" class="mt-4 inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 md:mt-0">
-            <i class="fa-solid fa-plus mr-2"></i>
-            ចុះកិច្ចសន្យាជួលថ្មី (New Check-In)
-        </a>
+        @if (auth()->user()->role === 'admin')
+            <a href="{{ route('contracts.create') }}" class="mt-4 inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 md:mt-0">
+                <i class="fa-solid fa-plus mr-2"></i>
+                ចុះកិច្ចសន្យាជួលថ្មី (New Check-In)
+            </a>
+        @endif
     </div>
 
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -75,7 +77,7 @@
                                     <a href="{{ route('contracts.show', $contract) }}" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" title="View Contract">
                                         <i class="fa-solid fa-eye" aria-hidden="true"></i>
                                     </a>
-                                    @if ($contract->status === 'active')
+                                    @if ($contract->status === 'active' && auth()->user()->role === 'admin')
                                         <a href="{{ route('contracts.edit', $contract) }}" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100" title="Edit Contract">
                                             <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
                                         </a>

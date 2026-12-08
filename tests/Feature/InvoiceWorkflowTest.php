@@ -6,11 +6,14 @@ use App\Models\MeterReading;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\Tenant;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+
     $roomType = RoomType::create([
         'type_name' => 'Invoice Test Room',
         'base_price' => 60,
@@ -113,7 +116,7 @@ test('an active contract with an invoice for the selected month is shown disable
     $this->get(route('invoices.create'))
         ->assertOk()
         ->assertSee('Already billed this month')
-        ->assertSee('data-billed-months="' . $billingDate->format('Y-m') . '"', false);
+        ->assertSee('data-billed-months="'.$billingDate->format('Y-m').'"', false);
 
     $this->from(route('invoices.create'))
         ->post(route('invoices.store'), [

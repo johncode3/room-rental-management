@@ -44,8 +44,8 @@
             </div>
 
             <nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
-                <a href="/"
-                   class="flex items-center px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->is('/') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                <a href="{{ route('dashboard') }}"
+                   class="flex items-center px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('dashboard') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                     <i class="fa-solid fa-chart-line w-6 text-base"></i>
                     <span>Dashboard</span>
                 </a>
@@ -67,16 +67,35 @@
                     <i class="fa-solid fa-bolt w-6 text-base"></i>
                     <span>Utility & Invoices</span>
                 </a>
+
+                @if (auth()->user()->role === 'admin')
+                    <a href="{{ route('reports.index') }}"
+                       class="flex items-center px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('reports.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="fa-solid fa-chart-pie w-6 text-base"></i>
+                        <span>Reports</span>
+                    </a>
+                @endif
             </nav>
 
-            <div class="p-4 border-t border-slate-800 flex items-center space-x-3 bg-slate-950">
-                <div class="w-9 h-9 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-sm text-white">
-                    AD
+            <div class="border-t border-slate-800 bg-slate-950 p-4">
+                <div class="flex items-center gap-3">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-sm font-bold text-white">
+                        {{ collect(explode(' ', trim(auth()->user()->name)))->filter()->take(2)->map(fn ($part) => mb_substr($part, 0, 1))->implode('') }}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-semibold">{{ auth()->user()->name }}</p>
+                        <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold {{ auth()->user()->role === 'admin' ? 'bg-indigo-400/20 text-indigo-200' : 'bg-emerald-400/20 text-emerald-200' }}">
+                            {{ auth()->user()->role === 'admin' ? 'Owner / Admin' : 'Staff' }}
+                        </span>
+                    </div>
                 </div>
-                <div>
-                    <p class="text-sm font-semibold">Admin Panel</p>
-                    <p class="text-xs text-slate-400">Room Management</p>
-                </div>
+                <form action="{{ route('logout') }}" method="POST" class="mt-3">
+                    @csrf
+                    <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        <span>Logout</span>
+                    </button>
+                </form>
             </div>
         </aside>
 

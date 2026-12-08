@@ -17,6 +17,26 @@ class RoomController extends Controller
         return view('rooms.index', compact('rooms'));
     }
 
+    public function trash(): View
+    {
+        $rooms = Room::onlyTrashed()
+            ->with('roomType')
+            ->latest('deleted_at')
+            ->get();
+
+        return view('rooms.trash', compact('rooms'));
+    }
+
+    public function restore(int $id): RedirectResponse
+    {
+        $room = Room::onlyTrashed()->findOrFail($id);
+        $room->restore();
+
+        return redirect()
+            ->route('rooms.trash')
+            ->with('success', 'Room restored successfully.');
+    }
+
     public function create(): View
     {
         $roomTypes = RoomType::orderBy('type_name')->get();
@@ -62,7 +82,7 @@ class RoomController extends Controller
     public function update(Request $request, Room $room): RedirectResponse
     {
         $validated = $request->validate([
-            'room_number' => ['required', 'string', 'max:255', 'unique:rooms,room_number,' . $room->id],
+            'room_number' => ['required', 'string', 'max:255', 'unique:rooms,room_number,'.$room->id],
             'room_type_id' => ['required', 'integer', 'exists:room_types,id'],
             'status' => ['required', 'in:available,occupied,maintenance'],
         ]);

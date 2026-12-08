@@ -6,11 +6,16 @@ use App\Models\MeterReading;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\Tenant;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+});
 
 function fakeTenantImage(string $filename): UploadedFile
 {

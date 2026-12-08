@@ -15,7 +15,7 @@
             <p class="mt-1 text-sm text-gray-500">Room {{ $contract->room->room_number }} · {{ $contract->tenant->full_name }}</p>
         </div>
         <div class="flex items-center gap-2">
-            @if ($contract->status === 'active')
+            @if ($contract->status === 'active' && auth()->user()->role === 'admin')
                 <a href="{{ route('contracts.edit', $contract) }}" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100" title="Edit Contract" aria-label="Edit Contract">
                     <i class="fa-solid fa-pen-to-square"></i>
                 </a>
@@ -53,7 +53,7 @@
                 </div>
             </dl>
 
-            @if ($contract->status === 'active')
+            @if ($contract->status === 'active' && auth()->user()->role === 'admin')
                 <form action="{{ route('contracts.checkout', $contract) }}" method="POST" class="mt-6 border-t border-gray-100 pt-5" onsubmit="return confirm('Complete check-out for this tenant?')">
                     @csrf
                     @method('PATCH')

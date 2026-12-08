@@ -50,7 +50,7 @@
     <div class="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
         <a href="{{ route('invoices.index') }}" class="text-sm font-semibold text-indigo-700 hover:text-indigo-900"><i class="fa-solid fa-arrow-left mr-1"></i> Back to Invoices</a>
         <div class="flex gap-2">
-            @if ($invoice->payment_status === 'unpaid')
+            @if ($invoice->payment_status === 'unpaid' && auth()->user()->role === 'admin')
                 <a href="{{ route('invoices.edit', $invoice) }}" class="rounded-lg border border-indigo-300 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
                     <i class="fa-solid fa-pen-to-square mr-2"></i> Edit Bill
                 </a>

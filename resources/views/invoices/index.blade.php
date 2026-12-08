@@ -15,9 +15,11 @@
             <p class="mt-1 text-sm text-gray-500">Record meter readings, generate bills, and track payments.</p>
         </div>
         <div class="flex flex-wrap gap-3">
-            <a href="{{ route('invoices.export') }}" class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
-                <i class="fa-solid fa-file-csv mr-2"></i> Export Excel (.csv)
-            </a>
+            @if (auth()->user()->role === 'admin')
+                <a href="{{ route('invoices.export') }}" class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
+                    <i class="fa-solid fa-file-csv mr-2"></i> Export Excel (.csv)
+                </a>
+            @endif
             <a href="{{ route('invoices.create') }}" class="inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
                 <i class="fa-solid fa-plus mr-2"></i>កត់កុងទ័រ និងចេញវិក្កយបត្រ (New Bill)
             </a>
@@ -69,7 +71,7 @@
                                     <a href="{{ route('invoices.show', $invoice) }}" class="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
                                         <i class="fa-solid fa-eye" aria-hidden="true"></i>
                                     </a>
-                                    @if ($invoice->payment_status === 'unpaid')
+                                    @if ($invoice->payment_status === 'unpaid' && auth()->user()->role === 'admin')
                                         <a href="{{ route('invoices.edit', $invoice) }}" class="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Edit</a>
                                         <a href="{{ route('invoices.show', $invoice) }}#payment" class="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">Pay</a>
                                     @endif

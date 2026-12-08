@@ -8,12 +8,14 @@
             <p class="mt-1 text-sm text-gray-500">Room {{ $room->room_number }}</p>
         </div>
         <div class="flex space-x-2">
-            <a href="{{ route('rooms.edit', $room) }}"
-               class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
-               title="Edit Room"
-               aria-label="Edit Room">
-                <i class="fa-solid fa-pen-to-square"></i>
-            </a>
+            @if (auth()->user()->role === 'admin')
+                <a href="{{ route('rooms.edit', $room) }}"
+                   class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                   title="Edit Room"
+                   aria-label="Edit Room">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                </a>
+            @endif
             <a href="{{ route('rooms.index') }}"
                class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50"
                title="Back to Rooms"

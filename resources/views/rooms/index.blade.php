@@ -23,10 +23,16 @@
             <span class="bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm">
                 Total Rooms: {{ $rooms->count() }}
             </span>
-            <a href="{{ route('rooms.create') }}" class="inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
-                <i class="fa-solid fa-plus mr-2"></i>
-                បន្ថែមបន្ទប់ថ្មី (Add Room)
-            </a>
+            @if (auth()->user()->role === 'admin')
+                <a href="{{ route('rooms.trash') }}" class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50">
+                    <i class="fa-solid fa-trash-can mr-2 text-gray-500"></i>
+                    Trash / ទិន្នន័យបានលុប
+                </a>
+                <a href="{{ route('rooms.create') }}" class="inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+                    <i class="fa-solid fa-plus mr-2"></i>
+                    បន្ថែមបន្ទប់ថ្មី (Add Room)
+                </a>
+            @endif
         </div>
     </div>
 
@@ -79,22 +85,24 @@
                                        aria-label="View Room">
                                         <i class="fa-solid fa-eye"></i>
                                     </a>
-                                    <a href="{{ route('rooms.edit', $room) }}"
-                                       class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
-                                       title="Edit Room"
-                                       aria-label="Edit Room">
-                                        <i class="fa-solid fa-pen-to-square"></i>
-                                    </a>
-                                    <form action="{{ route('rooms.destroy', $room) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this room?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit"
-                                                class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                                                title="Delete Room"
-                                                aria-label="Delete Room">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </form>
+                                    @if (auth()->user()->role === 'admin')
+                                        <a href="{{ route('rooms.edit', $room) }}"
+                                           class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                                           title="Edit Room"
+                                           aria-label="Edit Room">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </a>
+                                        <form action="{{ route('rooms.destroy', $room) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this room?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                    class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                                                    title="Delete Room"
+                                                    aria-label="Delete Room">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
