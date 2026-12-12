@@ -235,23 +235,45 @@ test('dashboard shows operational alerts to staff but keeps finance KPIs admin-o
     $this->actingAs($admin)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('Monthly Paid Revenue')
+        ->assertSee('ផ្ទាំងគ្រប់គ្រងទូទៅ')
+        ->assertSee('គ្រប់គ្រងបន្ទប់')
+        ->assertSee('កិច្ចសន្យា និងអ្នកជួល')
+        ->assertSee('កុងទ័រ និងវិក្កយបត្រ')
+        ->assertSee('របាយការណ៍ហិរញ្ញវត្ថុ')
+        ->assertSee('ម្ចាស់ផ្ទះ (Admin)')
+        ->assertSee('ចាកចេញ')
+        ->assertSee('ប្រព័ន្ធគ្រប់គ្រងបន្ទប់ជួល')
+        ->assertSee('កំពុងដំណើរការ')
+        ->assertSee('ចំណូលខែនេះ (បានបង់)')
         ->assertSee('$55.00')
-        ->assertSee('Unpaid invoices:')
-        ->assertSee('>1</span>', false)
+        ->assertSee('វិក្កយបត្រមិនទាន់បង់')
+        ->assertSee('>1</p>', false)
         ->assertSee('Role Test Tenant')
-        ->assertSee('Contracts Expiring in 30 Days')
+        ->assertSee('កិច្ចសន្យាជិតផុតកំណត់ (ក្នុង ៣០ ថ្ងៃ)')
+        ->assertSee('វិក្កយបត្រមិនទាន់បង់ (ត្រូវប្រមូលប្រាក់)')
+        ->assertSee('មើល / បង់ប្រាក់')
+        ->assertSee('ពិនិត្យមើល')
+        ->assertSee(now()->endOfMonth()->format('d/m/Y'))
+        ->assertSee(now()->addDays(10)->format('d/m/Y'))
         ->assertSee('id="roomStatusChart"', false)
-        ->assertSee('id="monthlyIncomeChart"', false);
+        ->assertSee('id="monthlyIncomeChart"', false)
+        ->assertSee("Chart.defaults.font.family = \"'Kantumruy Pro', sans-serif\";", false)
+        ->assertSee("text: 'ស្ថានភាពបន្ទប់បច្ចុប្បន្ន'", false)
+        ->assertSee("text: 'ស្ថិតិចំណូលប្រចាំខែ ($)'", false)
+        ->assertSee("label: 'បានបង់'", false)
+        ->assertSee("label: 'មិនទាន់បង់'", false);
 
     $staff = User::factory()->create(['role' => 'staff']);
     $this->actingAs($staff)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('Unpaid Invoices Alert')
+        ->assertSee('បុគ្គលិក')
+        ->assertSee('វិក្កយបត្រមិនទាន់បង់ (ត្រូវប្រមូលប្រាក់)')
         ->assertSee('Role Test Tenant')
-        ->assertDontSee('Monthly Paid Revenue')
-        ->assertDontSee('Unpaid invoices:')
+        ->assertSee('វិក្កយបត្រមិនទាន់បង់')
+        ->assertDontSee('របាយការណ៍ហិរញ្ញវត្ថុ')
+        ->assertDontSee('ចំណូលខែនេះ (បានបង់)')
+        ->assertDontSee('$22.00')
         ->assertSee('id="roomStatusChart"', false)
         ->assertDontSee('id="monthlyIncomeChart"', false);
 });
@@ -270,9 +292,9 @@ test('room rental seeder creates the two demo users with hashed passwords safely
     $staff = User::where('email', 'staff@rental.com')->firstOrFail();
 
     expect($admin->role)->toBe('admin')
-        ->and(Hash::check('password', $admin->password))->toBeTrue()
+        ->and(Hash::check('1234', $admin->password))->toBeTrue()
         ->and($staff->role)->toBe('staff')
-        ->and(Hash::check('password', $staff->password))->toBeTrue();
+        ->and(Hash::check('1234', $staff->password))->toBeTrue();
 
     $this->assertDatabaseCount('users', 2);
 });

@@ -28,7 +28,7 @@ class InvoiceController extends Controller
             ->when($status !== 'all', fn (Builder $query) => $query->where('payment_status', $status))
             ->latest('invoice_date')
             ->latest('id')
-            ->paginate(15)
+            ->paginate(10)
             ->withQueryString();
 
         return view('invoices.index', compact('invoices', 'status'));
@@ -39,7 +39,9 @@ class InvoiceController extends Controller
         $contracts = Contract::with([
             'room.roomType',
             'tenant',
-            'meterReadings' => fn ($query) => $query->orderByDesc('id'),
+            'meterReadings' => fn ($query) => $query
+                ->orderByDesc('reading_date')
+                ->orderByDesc('id'),
             'invoices:id,contract_id,invoice_date',
         ])
             ->where('status', 'active')
@@ -93,6 +95,7 @@ class InvoiceController extends Controller
 
             $latestReading = MeterReading::query()
                 ->where('contract_id', $contract->id)
+                ->orderByDesc('reading_date')
                 ->orderByDesc('id')
                 ->lockForUpdate()
                 ->first();

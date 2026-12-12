@@ -22,7 +22,7 @@ class DashboardController extends Controller
         $activeContracts = Contract::where('status', 'active')->count();
 
         $monthlyPaidRevenue = null;
-        $unpaidInvoiceCount = null;
+        $unpaidInvoiceCount = Invoice::where('payment_status', 'unpaid')->count();
         $monthlyIncomeLabels = [];
         $monthlyPaidTotals = [];
         $monthlyUnpaidTotals = [];
@@ -31,8 +31,6 @@ class DashboardController extends Controller
                 $today->copy()->startOfMonth()->toDateString(),
                 $today->copy()->endOfMonth()->toDateString(),
             ])->sum('amount_paid');
-            $unpaidInvoiceCount = Invoice::where('payment_status', 'unpaid')->count();
-
             $chartStart = $today->copy()->startOfMonth()->subMonths(5);
             $invoicesByMonth = Invoice::whereBetween('invoice_date', [
                 $chartStart->toDateString(),
@@ -42,7 +40,7 @@ class DashboardController extends Controller
 
             for ($offset = 0; $offset < 6; $offset++) {
                 $month = $chartStart->copy()->addMonths($offset);
-                $monthlyIncomeLabels[] = $month->format('M Y');
+                $monthlyIncomeLabels[] = 'ខែ '.$month->format('m/Y');
                 $monthInvoices = $invoicesByMonth->get($month->format('Y-m'), collect());
                 $monthlyPaidTotals[] = round($monthInvoices
                     ->where('payment_status', 'paid')

@@ -129,8 +129,8 @@ test('check-in auto-fills the latest room meter readings', function () {
         ->assertSee('data-previous-water="46.50"', false)
         ->assertSee('name="initial_electric"', false)
         ->assertSee('name="initial_water"', false)
-        ->assertSee('initialElectric.value = previousElectric;', false)
-        ->assertSee('initialWater.value = previousWater;', false)
+        ->assertSee("initialElectric.value = previousElectric || '0.00';", false)
+        ->assertSee("initialWater.value = previousWater || '0.00';", false)
         ->assertSee('placeholder="Select a room to load its last reading"', false)
         ->assertSee('Selecting a room fills its last saved readings below.', false);
 });

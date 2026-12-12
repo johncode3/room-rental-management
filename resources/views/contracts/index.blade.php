@@ -100,6 +100,9 @@
                 </tbody>
             </table>
         </div>
+        @if ($contracts->hasPages())
+            <div class="border-t border-gray-100 px-4 py-3">{{ $contracts->links() }}</div>
+        @endif
     </div>
 </div>
 @endsection

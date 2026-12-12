@@ -9,9 +9,10 @@ use App\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
 use Throwable;
@@ -23,7 +24,8 @@ class ContractController extends Controller
         $contracts = Contract::with(['tenant', 'room.roomType'])
             ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
             ->latest('start_date')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('contracts.index', compact('contracts'));
     }
@@ -36,6 +38,7 @@ class ContractController extends Controller
                 DB::table('meter_readings')
                     ->join('contracts', 'contracts.id', '=', 'meter_readings.contract_id')
                     ->whereColumn('contracts.room_id', 'rooms.id')
+                    ->orderByDesc('meter_readings.reading_date')
                     ->orderByDesc('meter_readings.id')
                     ->limit(1)
                     ->select('meter_readings.new_electric'),
@@ -45,6 +48,7 @@ class ContractController extends Controller
                 DB::table('meter_readings')
                     ->join('contracts', 'contracts.id', '=', 'meter_readings.contract_id')
                     ->whereColumn('contracts.room_id', 'rooms.id')
+                    ->orderByDesc('meter_readings.reading_date')
                     ->orderByDesc('meter_readings.id')
                     ->limit(1)
                     ->select('meter_readings.new_water'),
@@ -102,7 +106,7 @@ class ContractController extends Controller
                         ->findOrFail($validated['existing_tenant_id']);
 
                     if ($tenant->contracts()->where('status', 'active')->lockForUpdate()->first()) {
-                        throw \Illuminate\Validation\ValidationException::withMessages([
+                        throw ValidationException::withMessages([
                             'existing_tenant_id' => 'អ្នកជួលនេះកំពុងមានកិច្ចសន្យាសកម្មរួចហើយ (This tenant already has an active contract).',
                         ]);
                     }

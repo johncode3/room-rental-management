@@ -143,12 +143,18 @@
                 </div>
                 <div class="md:col-span-3">
                     <label for="initial_electric" class="mb-2 block text-sm font-semibold text-gray-700">លេខកុងទ័រភ្លើងដើម / Initial Electric kWh</label>
-                    <input id="initial_electric" name="initial_electric" type="number" min="0" step="0.01" value="{{ old('initial_electric') }}" placeholder="Select a room to load its last reading" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" required>
+                    <div class="relative">
+                        <input id="initial_electric" name="initial_electric" type="number" min="0" step="0.01" value="{{ old('initial_electric', 0) }}" placeholder="Select a room to load its last reading" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 pr-14 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" required>
+                        <span class="pointer-events-none absolute inset-y-0 right-3 inline-flex items-center text-xs font-semibold text-gray-500">kWh</span>
+                    </div>
                     @error('initial_electric')<p class="mt-2 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div class="md:col-span-3">
                     <label for="initial_water" class="mb-2 block text-sm font-semibold text-gray-700">លេខកុងទ័រទឹកដើម / Initial Water m³</label>
-                    <input id="initial_water" name="initial_water" type="number" min="0" step="0.01" value="{{ old('initial_water') }}" placeholder="Select a room to load its last reading" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" required>
+                    <div class="relative">
+                        <input id="initial_water" name="initial_water" type="number" min="0" step="0.01" value="{{ old('initial_water', 0) }}" placeholder="Select a room to load its last reading" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 pr-14 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100" required>
+                        <span class="pointer-events-none absolute inset-y-0 right-3 inline-flex items-center text-xs font-semibold text-gray-500">m³</span>
+                    </div>
                     @error('initial_water')<p class="mt-2 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div class="md:col-span-6">
@@ -180,8 +186,8 @@
         const updateMeterReference = (selectedRoom, autoFillReadings = false) => {
             if (!selectedRoom || !selectedRoom.value) {
                 if (autoFillReadings) {
-                    initialElectric.value = '';
-                    initialWater.value = '';
+                    initialElectric.value = '0.00';
+                    initialWater.value = '0.00';
                 }
                 meterReference.classList.add('hidden');
                 return;
@@ -191,10 +197,10 @@
             const previousWater = selectedRoom.dataset.previousWater;
 
             if (autoFillReadings || !hasSubmittedElectric) {
-                initialElectric.value = previousElectric;
+                initialElectric.value = previousElectric || '0.00';
             }
             if (autoFillReadings || !hasSubmittedWater) {
-                initialWater.value = previousWater;
+                initialWater.value = previousWater || '0.00';
             }
 
             document.getElementById('previous-electric-display').textContent = previousElectric

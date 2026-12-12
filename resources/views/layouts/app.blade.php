@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="km">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -47,32 +47,32 @@
                 <a href="{{ route('dashboard') }}"
                    class="flex items-center px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('dashboard') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                     <i class="fa-solid fa-chart-line w-6 text-base"></i>
-                    <span>Dashboard</span>
+                    <span>ផ្ទាំងគ្រប់គ្រង</span>
                 </a>
 
                 <a href="{{ route('rooms.index') }}"
                    class="flex items-center px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('rooms.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                     <i class="fa-solid fa-door-open w-6 text-base"></i>
-                    <span>Rooms</span>
+                    <span>គ្រប់គ្រងបន្ទប់</span>
                 </a>
 
                 <a href="{{ route('contracts.index') }}"
                    class="flex items-center px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('contracts.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                     <i class="fa-solid fa-file-contract w-6 text-base"></i>
-                    <span>Tenants &amp; Contracts</span>
+                    <span>កិច្ចសន្យា និងអ្នកជួល</span>
                 </a>
 
                 <a href="{{ route('invoices.index') }}"
                    class="flex items-center px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('invoices.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                     <i class="fa-solid fa-bolt w-6 text-base"></i>
-                    <span>Utility & Invoices</span>
+                    <span>កុងទ័រ និងវិក្កយបត្រ</span>
                 </a>
 
                 @if (auth()->user()->role === 'admin')
                     <a href="{{ route('reports.index') }}"
                        class="flex items-center px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('reports.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                         <i class="fa-solid fa-chart-pie w-6 text-base"></i>
-                        <span>Reports</span>
+                        <span>របាយការណ៍ហិរញ្ញវត្ថុ</span>
                     </a>
                 @endif
             </nav>
@@ -85,7 +85,7 @@
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-sm font-semibold">{{ auth()->user()->name }}</p>
                         <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold {{ auth()->user()->role === 'admin' ? 'bg-indigo-400/20 text-indigo-200' : 'bg-emerald-400/20 text-emerald-200' }}">
-                            {{ auth()->user()->role === 'admin' ? 'Owner / Admin' : 'Staff' }}
+                            {{ auth()->user()->role === 'admin' ? 'ម្ចាស់ផ្ទះ (Admin)' : 'បុគ្គលិក' }}
                         </span>
                     </div>
                 </div>
@@ -93,7 +93,7 @@
                     @csrf
                     <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white">
                         <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                        <span>Logout</span>
+                        <span>ចាកចេញ</span>
                     </button>
                 </form>
             </div>
@@ -102,11 +102,11 @@
         <div class="flex-1 flex flex-col overflow-hidden">
             <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-8">
                 <div class="text-sm text-gray-500 font-medium">
-                    System Analysis & Design Prototype (v1.0)
+                    ប្រព័ន្ធគ្រប់គ្រងបន្ទប់ជួល
                 </div>
                 <div class="flex items-center space-x-4">
                     <span class="text-xs bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-1 rounded-full flex items-center">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span> System Online
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span> កំពុងដំណើរការ
                     </span>
                 </div>
             </header>

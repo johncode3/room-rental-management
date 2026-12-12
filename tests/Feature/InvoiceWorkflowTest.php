@@ -8,6 +8,7 @@ use App\Models\RoomType;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
 
@@ -83,6 +84,92 @@ test('active contract meter readings create an accurately itemized invoice', fun
     ]);
     expect(MeterReading::where('contract_id', $this->contract->id)->latest('id')->firstOrFail()->reading_date->toDateString())
         ->toBe('2026-11-30');
+});
+
+test('a same-day check-in baseline can be billed immediately and the next invoice uses its latest reading', function () {
+    $today = now()->toDateString();
+    $room = Room::create([
+        'room_number' => 'INV-102',
+        'room_type_id' => $this->room->room_type_id,
+        'status' => 'available',
+    ]);
+
+    $this->post(route('contracts.store'), [
+        'full_name' => 'Same Day Invoice Tenant',
+        'phone' => '0991234567',
+        'national_id' => 'INV-SAME-DAY-001',
+        'room_id' => $room->id,
+        'start_date' => $today,
+        'deposit_amount' => 60,
+        'agreed_rent' => 50,
+        'occupants_count' => 1,
+        'initial_electric' => 10,
+        'initial_water' => 5,
+    ])->assertRedirect();
+
+    $contract = Contract::query()->where('room_id', $room->id)->firstOrFail();
+    $baseline = MeterReading::query()->where('contract_id', $contract->id)->firstOrFail();
+
+    expect($baseline->reading_date->toDateString())->toBe($today);
+    expect(Schema::hasIndex('meter_readings', ['contract_id']))->toBeTrue()
+        ->and(Schema::hasIndex('meter_readings', 'meter_readings_contract_id_reading_date_unique', 'unique'))->toBeFalse();
+
+    $this->post(route('invoices.store'), [
+        'contract_id' => $contract->id,
+        'reading_date' => $today,
+        'new_electric' => 15,
+        'new_water' => 7,
+    ])->assertRedirect();
+
+    $sameDayInvoiceReading = MeterReading::query()
+        ->where('contract_id', $contract->id)
+        ->whereDate('reading_date', $today)
+        ->orderByDesc('reading_date')
+        ->orderByDesc('id')
+        ->firstOrFail();
+
+    expect(MeterReading::query()->where('contract_id', $contract->id)->whereDate('reading_date', $today)->count())->toBe(2)
+        ->and((float) $sameDayInvoiceReading->old_electric)->toBe(10.0)
+        ->and((float) $sameDayInvoiceReading->old_water)->toBe(5.0)
+        ->and((float) $sameDayInvoiceReading->new_electric)->toBe(15.0)
+        ->and((float) $sameDayInvoiceReading->new_water)->toBe(7.0);
+
+    $this->get(route('invoices.create'))
+        ->assertOk()
+        ->assertSee('data-electric="15.00"', false)
+        ->assertSee('data-water="7.00"', false);
+
+    $nextMonth = now()->copy()->addMonthNoOverflow()->startOfMonth();
+    $this->post(route('invoices.store'), [
+        'contract_id' => $contract->id,
+        'reading_date' => $nextMonth->toDateString(),
+        'new_electric' => 18,
+        'new_water' => 9,
+    ])->assertRedirect();
+
+    $nextReading = MeterReading::query()
+        ->where('contract_id', $contract->id)
+        ->whereDate('reading_date', $nextMonth->toDateString())
+        ->firstOrFail();
+
+    expect((float) $nextReading->old_electric)->toBe(15.0)
+        ->and((float) $nextReading->old_water)->toBe(7.0)
+        ->and((float) $nextReading->new_electric)->toBe(18.0)
+        ->and((float) $nextReading->new_water)->toBe(9.0);
+});
+
+test('meter reading unique index migration can be rolled back and reapplied', function () {
+    $migration = require database_path('migrations/2026_12_12_124208_remove_reading_date_unique_from_meter_readings_table.php');
+
+    $migration->down();
+
+    expect(Schema::hasIndex('meter_readings', 'meter_readings_contract_id_reading_date_unique', 'unique'))->toBeTrue()
+        ->and(Schema::hasIndex('meter_readings', ['contract_id']))->toBeFalse();
+
+    $migration->up();
+
+    expect(Schema::hasIndex('meter_readings', ['contract_id']))->toBeTrue()
+        ->and(Schema::hasIndex('meter_readings', 'meter_readings_contract_id_reading_date_unique', 'unique'))->toBeFalse();
 });
 
 test('new meter readings lower than previous values are rejected without creating records', function () {

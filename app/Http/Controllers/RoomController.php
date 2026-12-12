@@ -12,7 +12,11 @@ class RoomController extends Controller
 {
     public function index(): View
     {
-        $rooms = Room::with('roomType')->latest()->get();
+        $rooms = Room::with('roomType')
+            ->latest()
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString();
 
         return view('rooms.index', compact('rooms'));
     }
