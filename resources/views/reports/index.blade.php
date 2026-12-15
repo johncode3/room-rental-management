@@ -29,7 +29,7 @@
     </div>
 
     <section class="mb-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm no-print">
-        <form action="{{ route('reports.index') }}" method="GET" class="flex flex-col gap-4 sm:flex-row sm:items-end">
+        <form id="report-filter-form" action="{{ route('reports.index') }}" method="GET" class="flex flex-col gap-4 sm:flex-row sm:items-end">
             <div class="w-full sm:max-w-xs">
                 <label for="period" class="mb-2 block text-sm font-semibold text-gray-700">រយៈពេលរបាយការណ៍ (Report Period)</label>
                 <select id="period" name="period" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100">
@@ -55,9 +55,6 @@
                     </select>
                 </div>
             </div>
-            <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
-                <i class="fa-solid fa-filter mr-2"></i> ស្វែងរក (Filter)
-            </button>
         </form>
     </section>
 
@@ -71,27 +68,27 @@
 
     <section class="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="សរុបរបាយការណ៍ហិរញ្ញវត្ថុ (Financial report totals)">
         <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">ចំណូលថ្លៃបន្ទប់ (Room Rent)</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">ចំណូលថ្លៃបន្ទប់សុទ្ធ (Room Rent Income)</p>
             <p class="mt-3 text-2xl font-bold text-slate-900">${{ number_format((float) $totals->room_rent_total, 2) }}</p>
             <p class="mt-1 text-xs text-gray-500">ចំណូលថ្លៃជួលបន្ទប់</p>
         </article>
         <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">ចំណូលថ្លៃភ្លើង (Electricity)</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">ប្រាក់ភ្លើងប្រមូលបាន (សម្រាប់បង់ EDC)</p>
             <p class="mt-3 text-2xl font-bold text-amber-700">${{ number_format((float) $totals->electricity_total, 2) }}</p>
             <p class="mt-1 text-xs text-gray-500">ចំណូលពីការប្រើប្រាស់ភ្លើង</p>
         </article>
         <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">ចំណូលថ្លៃទឹក (Water)</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">ប្រាក់ទឹកប្រមូលបាន (រដ្ឋាករទឹក)</p>
             <p class="mt-3 text-2xl font-bold text-sky-700">${{ number_format((float) $totals->water_total, 2) }}</p>
             <p class="mt-1 text-xs text-gray-500">ចំណូលពីការប្រើប្រាស់ទឹក</p>
         </article>
         <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">សេវាបន្ថែមផ្សេងៗ (Extra Fees)</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">សេវាបន្ថែម (សំរាម / WiFi)</p>
             <p class="mt-3 text-2xl font-bold text-violet-700">${{ number_format((float) $totals->extra_fees_total, 2) }}</p>
             <p class="mt-1 text-xs text-gray-500">ថ្លៃសំរាម និងសេវាកម្មផ្សេងៗ</p>
         </article>
         <article class="rounded-xl border border-gray-200 bg-slate-900 p-5 text-white shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-300">ចំណូលប្រមូលបានសរុប (Total Paid)</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-300">សាច់ប្រាក់ប្រមូលបានសរុប (Rent + Utilities)</p>
             <div class="mt-3 flex items-baseline justify-between gap-3">
                 <div>
                     <p class="text-xl font-bold text-emerald-300">${{ number_format($totalCollected, 2) }}</p>
@@ -99,11 +96,14 @@
                 </div>
                 <div class="text-right">
                     <p class="text-xl font-bold text-amber-300">${{ number_format($totalUnpaid, 2) }}</p>
-                    <p class="text-[11px] text-slate-300">ទឹកប្រាក់មិនទាន់បង់ (Total Unpaid)</p>
+                    <p class="text-[11px] text-slate-300">ទឹកប្រាក់មិនទាន់បង់ (Unpaid)</p>
                 </div>
             </div>
         </article>
     </section>
+    <p class="mb-7 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
+        សម្គាល់៖ ថ្លៃទឹក ភ្លើង និងសេវាផ្សេងៗ ជាប្រាក់ប្រមូលបន្តសម្រាប់ទូទាត់ឱ្យក្រុមហ៊ុនផ្គត់ផ្គង់ ចំណែកថ្លៃបន្ទប់ជាចំណូលសុទ្ធរបស់ម្ចាស់ផ្ទះ។
+    </p>
 
     <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
@@ -161,11 +161,15 @@
     document.addEventListener('DOMContentLoaded', () => {
         const period = document.getElementById('period');
         const monthYearFields = document.getElementById('month-year-fields');
+        const filterForm = document.getElementById('report-filter-form');
         const updatePeriodFields = () => {
             monthYearFields.classList.toggle('hidden', period.value === 'all');
         };
 
         period.addEventListener('change', updatePeriodFields);
+        period.addEventListener('change', () => filterForm.requestSubmit());
+        document.getElementById('month').addEventListener('change', () => filterForm.requestSubmit());
+        document.getElementById('year').addEventListener('change', () => filterForm.requestSubmit());
         updatePeriodFields();
     });
 </script>

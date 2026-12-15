@@ -69,14 +69,14 @@ test('room contract and invoice index tables paginate ten records and retain que
         ->assertSee('page=2');
     $this->get(route('rooms.index', ['page' => 2]))
         ->assertOk()
-        ->assertSee('PAG-001');
+        ->assertSee('PAG-011');
 
     $this->get(route('contracts.index'))
         ->assertOk()
         ->assertSee('page=2');
     $this->get(route('contracts.index', ['page' => 2]))
         ->assertOk()
-        ->assertSee('Pagination Tenant 11');
+        ->assertSee('Pagination Tenant 01');
 
     $this->get(route('invoices.index', ['status' => 'unpaid']))
         ->assertOk()

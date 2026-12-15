@@ -21,17 +21,43 @@ class InvoiceController extends Controller
 {
     public function index(Request $request): View
     {
+        $search = trim((string) $request->query('search', ''));
         $status = $request->query('status', 'all');
         $status = in_array($status, ['all', 'unpaid', 'paid'], true) ? $status : 'all';
+        $sort = $request->query('sort', 'newest');
+        $sort = in_array($sort, ['newest', 'oldest', 'highest_amount', 'lowest_amount'], true)
+            ? $sort
+            : 'newest';
 
-        $invoices = Invoice::with(['contract.tenant', 'contract.room', 'meterReading', 'payments'])
-            ->when($status !== 'all', fn (Builder $query) => $query->where('payment_status', $status))
-            ->latest('invoice_date')
-            ->latest('id')
+        $invoicesQuery = Invoice::query()
+            ->with(['contract.tenant', 'contract.room', 'meterReading', 'payments'])
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->where('id', 'like', '%'.$search.'%')
+                        ->orWhereHas('contract.tenant', fn (Builder $tenantQuery) => $tenantQuery
+                            ->where('full_name', 'like', '%'.$search.'%'))
+                        ->orWhereHas('contract.room', fn (Builder $roomQuery) => $roomQuery
+                            ->where('room_number', 'like', '%'.$search.'%'));
+                });
+            })
+            ->when($status !== 'all', fn (Builder $query) => $query->where('payment_status', $status));
+
+        match ($sort) {
+            'oldest' => $invoicesQuery->orderBy('invoice_date')->orderBy('id'),
+            'highest_amount' => $invoicesQuery->orderByDesc('total_amount')->orderByDesc('id'),
+            'lowest_amount' => $invoicesQuery->orderBy('total_amount')->orderBy('id'),
+            default => $invoicesQuery->latest('invoice_date')->latest('id'),
+        };
+
+        $invoices = $invoicesQuery
             ->paginate(10)
             ->withQueryString();
 
-        return view('invoices.index', compact('invoices', 'status'));
+        if ($request->ajax()) {
+            return view('invoices._table', compact('invoices'));
+        }
+
+        return view('invoices.index', compact('invoices', 'search', 'status', 'sort'));
     }
 
     public function create(): View

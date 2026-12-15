@@ -101,8 +101,8 @@
                     <tbody class="divide-y divide-gray-100">
                         @forelse ($unpaidInvoices as $invoice)
                             <tr>
-                                <td class="whitespace-nowrap px-5 py-3 font-semibold text-gray-800">{{ $invoice->contract->room->room_number }}</td>
-                                <td class="px-5 py-3 text-gray-700">{{ $invoice->contract->tenant->full_name }}</td>
+                                <td class="whitespace-nowrap px-5 py-3 font-semibold text-gray-800">{{ $invoice->contract?->room?->room_number ?? 'N/A' }}</td>
+                                <td class="px-5 py-3 text-gray-700">{{ $invoice->contract?->tenant?->full_name ?? 'N/A' }}</td>
                                 <td class="whitespace-nowrap px-5 py-3 text-gray-700">{{ $invoice->invoice_date->copy()->endOfMonth()->format('d/m/Y') }}</td>
                                 @if ($isAdmin)<td class="whitespace-nowrap px-5 py-3 text-right font-semibold text-gray-800">${{ number_format($invoice->total_amount, 2) }}</td>@endif
                                 <td class="px-5 py-3 text-right"><a href="{{ route('invoices.show', $invoice) }}#payment" class="inline-flex items-center rounded-md bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">មើល / បង់ប្រាក់</a></td>

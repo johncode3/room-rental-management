@@ -4,21 +4,54 @@ namespace App\Http\Controllers;
 
 use App\Models\Room;
 use App\Models\RoomType;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class RoomController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $rooms = Room::with('roomType')
-            ->latest()
-            ->orderByDesc('id')
+        $search = trim((string) $request->query('search', ''));
+        $status = $request->query('status', 'all');
+        $status = in_array($status, ['all', 'available', 'occupied', 'maintenance'], true) ? $status : 'all';
+        $sort = $request->query('sort', 'room_number_asc');
+        $sort = in_array($sort, ['room_number_asc', 'room_number_desc', 'base_price_asc', 'base_price_desc'], true)
+            ? $sort
+            : 'room_number_asc';
+
+        $roomsQuery = Room::query()
+            ->with('roomType')
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->where('room_number', 'like', '%'.$search.'%')
+                        ->orWhereHas('roomType', fn (Builder $roomTypeQuery) => $roomTypeQuery
+                            ->where('type_name', 'like', '%'.$search.'%'));
+                });
+            })
+            ->when($status !== 'all', fn (Builder $query) => $query->where('status', $status));
+
+        if (str_starts_with($sort, 'base_price_')) {
+            $roomsQuery->orderBy(
+                RoomType::query()
+                    ->select('base_price')
+                    ->whereColumn('room_types.id', 'rooms.room_type_id'),
+                str_ends_with($sort, '_desc') ? 'desc' : 'asc',
+            )->orderBy('rooms.room_number');
+        } else {
+            $roomsQuery->orderBy('room_number', str_ends_with($sort, '_desc') ? 'desc' : 'asc');
+        }
+
+        $rooms = $roomsQuery
             ->paginate(10)
             ->withQueryString();
 
-        return view('rooms.index', compact('rooms'));
+        if ($request->ajax()) {
+            return view('rooms._table', compact('rooms'));
+        }
+
+        return view('rooms.index', compact('rooms', 'search', 'status', 'sort'));
     }
 
     public function trash(): View

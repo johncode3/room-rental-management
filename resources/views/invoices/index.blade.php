@@ -12,7 +12,7 @@
     <div class="mb-6 flex flex-col justify-between gap-4 border-b border-gray-200 pb-6 md:flex-row md:items-center">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">កុងទ័រ និងវិក្កយបត្រ / Utility &amp; Invoices</h1>
-            <p class="mt-1 text-sm text-gray-500">Record meter readings, generate bills, and track payments.</p>
+            <p class="mt-1 text-sm text-gray-500">ស្វែងរក និងតម្រៀបវិក្កយបត្រតាមបន្ទប់ អ្នកជួល និងស្ថានភាពបង់ប្រាក់។</p>
         </div>
         <div class="flex flex-wrap gap-3">
             @if (auth()->user()->role === 'admin')
@@ -26,69 +26,27 @@
         </div>
     </div>
 
-    <nav class="mb-5 flex gap-2" aria-label="Invoice status filter">
-        @foreach (['all' => 'ទាំងអស់ / All', 'unpaid' => 'មិនទាន់បង់ / Unpaid', 'paid' => 'បង់រួច / Paid'] as $filter => $label)
-            <a href="{{ route('invoices.index', ['status' => $filter]) }}"
-               class="rounded-lg px-4 py-2 text-sm font-semibold {{ $status === $filter ? 'bg-indigo-600 text-white' : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50' }}"
-               @if ($status === $filter) aria-current="page" @endif>
-                {{ $label }}
-            </a>
-        @endforeach
-    </nav>
-
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-left">
-                <thead>
-                    <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-600">
-                        <th class="px-4 py-3">Invoice #</th>
-                        <th class="px-4 py-3">Room &amp; Tenant</th>
-                        <th class="px-4 py-3">Billing Date</th>
-                        <th class="px-4 py-3 text-right">Total USD</th>
-                        <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3 text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 text-sm">
-                    @forelse ($invoices as $invoice)
-                        <tr class="hover:bg-gray-50">
-                            <td class="whitespace-nowrap px-4 py-4 font-semibold text-gray-900">#{{ $invoice->id }}</td>
-                            <td class="px-4 py-4">
-                                <p class="font-bold text-gray-900">Room {{ $invoice->contract->room->room_number }}</p>
-                                <p class="mt-1 text-xs text-gray-500">{{ $invoice->contract->tenant->full_name }}</p>
-                            </td>
-                            <td class="whitespace-nowrap px-4 py-4 text-gray-600">{{ $invoice->invoice_date->format('d/m/Y') }}</td>
-                            <td class="whitespace-nowrap px-4 py-4 text-right font-bold text-gray-900">${{ number_format($invoice->total_amount, 2) }}</td>
-                            <td class="whitespace-nowrap px-4 py-4">
-                                @if ($invoice->payment_status === 'paid')
-                                    <span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">បង់រួច</span>
-                                @else
-                                    <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">មិនទាន់បង់</span>
-                                @endif
-                            </td>
-                            <td class="whitespace-nowrap px-4 py-4">
-                                <div class="flex justify-end gap-2">
-                                    <a href="{{ route('invoices.show', $invoice) }}" class="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
-                                        <i class="fa-solid fa-eye" aria-hidden="true"></i>
-                                    </a>
-                                    @if ($invoice->payment_status === 'unpaid' && auth()->user()->role === 'admin')
-                                        <a href="{{ route('invoices.edit', $invoice) }}" class="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Edit</a>
-                                        <a href="{{ route('invoices.show', $invoice) }}#payment" class="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">Pay</a>
-                                    @endif
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="px-4 py-10 text-center text-gray-500">មិនទាន់មានវិក្កយបត្រទេ / No invoices found.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if ($invoices->hasPages())
-            <div class="border-t border-gray-100 px-4 py-3">{{ $invoices->links() }}</div>
-        @endif
+    <form data-live-table-toolbar class="mb-5 grid gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:grid-cols-[minmax(0,1fr)_220px_220px]">
+        <label class="sr-only" for="invoice-search">ស្វែងរកវិក្កយបត្រ</label>
+        <input id="invoice-search" name="search" type="search" value="{{ $search }}" placeholder="ស្វែងរក..." class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+        <label class="sr-only" for="invoice-status">ស្ថានភាពទាំងអស់...</label>
+        <select id="invoice-status" name="status" data-default="all" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+            <option value="all" @selected($status === 'all')>ស្ថានភាពទាំងអស់...</option>
+            <option value="unpaid" @selected($status === 'unpaid')>មិនទាន់បង់</option>
+            <option value="paid" @selected($status === 'paid')>បានបង់រួច</option>
+        </select>
+        <label class="sr-only" for="invoice-sort">តម្រៀបតាម...</label>
+        <select id="invoice-sort" name="sort" data-default="newest" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+            <option value="newest" @selected($sort === 'newest')>តម្រៀបតាម... ថ្មីបំផុត</option>
+            <option value="oldest" @selected($sort === 'oldest')>ចាស់បំផុត</option>
+            <option value="highest_amount" @selected($sort === 'highest_amount')>ទឹកប្រាក់ខ្ពស់បំផុត</option>
+            <option value="lowest_amount" @selected($sort === 'lowest_amount')>ទឹកប្រាក់ទាបបំផុត</option>
+        </select>
+    </form>
+    <p id="live-table-error" class="mb-3 text-sm text-red-700" role="alert" aria-live="polite"></p>
+    <div id="table-container">
+        @include('invoices._table')
     </div>
 </div>
+@include('shared.live-table-script')
 @endsection

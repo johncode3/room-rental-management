@@ -6,6 +6,7 @@ use App\Models\Contract;
 use App\Models\MeterReading;
 use App\Models\Room;
 use App\Models\Tenant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -19,15 +20,46 @@ use Throwable;
 
 class ContractController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $contracts = Contract::with(['tenant', 'room.roomType'])
-            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
-            ->latest('start_date')
+        $search = trim((string) $request->query('search', ''));
+        $status = $request->query('status', 'all');
+        $status = in_array($status, ['all', 'active', 'ended'], true) ? $status : 'all';
+        $sort = $request->query('sort', 'newest');
+        $sort = in_array($sort, ['newest', 'start_date', 'end_date_soon', 'agreed_rent'], true) ? $sort : 'newest';
+
+        $contractsQuery = Contract::query()
+            ->with(['tenant', 'room.roomType'])
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->whereHas('tenant', fn (Builder $tenantQuery) => $tenantQuery
+                        ->where('full_name', 'like', '%'.$search.'%')
+                        ->orWhere('phone', 'like', '%'.$search.'%'))
+                        ->orWhereHas('room', fn (Builder $roomQuery) => $roomQuery
+                            ->where('room_number', 'like', '%'.$search.'%'));
+                });
+            })
+            ->when($status !== 'all', fn (Builder $query) => $query->where('status', $status));
+
+        match ($sort) {
+            'start_date' => $contractsQuery->orderByDesc('start_date')->orderByDesc('id'),
+            'end_date_soon' => $contractsQuery
+                ->orderByRaw('CASE WHEN end_date IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('end_date')
+                ->orderByDesc('id'),
+            'agreed_rent' => $contractsQuery->orderByDesc('agreed_rent')->orderByDesc('id'),
+            default => $contractsQuery->orderByDesc('id'),
+        };
+
+        $contracts = $contractsQuery
             ->paginate(10)
             ->withQueryString();
 
-        return view('contracts.index', compact('contracts'));
+        if ($request->ajax()) {
+            return view('contracts._table', compact('contracts'));
+        }
+
+        return view('contracts.index', compact('contracts', 'search', 'status', 'sort'));
     }
 
     public function create(): View
